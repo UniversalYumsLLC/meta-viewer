@@ -8,10 +8,10 @@
     }
   },
   "require-dev": {
-    "automattic/jetpack-autoloader": "^2",
-    "automattic/vipwpcs": "^3.0.1",
-    "dealerdirect/phpcodesniffer-composer-installer": "^1.0.0",
-    "yoast/phpunit-polyfills": "^2.0.0"
+    "automattic/jetpack-autoloader": "^5.0",
+    "automattic/vipwpcs": "^3.0",
+    "dealerdirect/phpcodesniffer-composer-installer": "^1.0",
+    "yoast/phpunit-polyfills": "^4.0"
   },
   "config": {
     "allow-plugins": {
