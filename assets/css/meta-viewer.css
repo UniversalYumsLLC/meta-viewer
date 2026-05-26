@@ -1,0 +1,37 @@
+#meta_viewer table {
+	text-align: left;
+	width: 100%;
+	border: 1px solid #c3c4c7;
+	border-spacing: 0;
+	table-layout: fixed;
+}
+
+#meta_viewer table th,
+#meta_viewer table td {
+	vertical-align: top;
+	padding: .3em .75em;
+	word-wrap: break-word;
+	overflow-wrap: anywhere;
+}
+
+#meta_viewer table th {
+	background: #f6f7f7;
+}
+
+#meta_viewer table .key-column {
+	width: 25%;
+}
+
+#meta_viewer table .value-column {
+	width: 75%;
+}
+
+#meta_viewer code {
+	display: block;
+	white-space: pre-wrap;
+	word-wrap: break-word;
+	word-break: break-word;
+	padding: 2px 4px;
+	border-radius: 3px;
+	background: #f6f7f7;
+}
