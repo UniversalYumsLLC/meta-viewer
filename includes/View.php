@@ -58,6 +58,36 @@ class View extends Metabox {
 			'normal',                                   // Context (normal, advanced, side)
 			'low'                                       // Priority (high, core, default, low)
 		);
+
+		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_assets' ) );
+	}
+
+	/**
+	 * Enqueue stylesheet on admin screens where the metabox renders.
+	 *
+	 * @since  1.0.0
+	 * @access public
+	 * @return void
+	 */
+	public function enqueue_assets(): void {
+		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+		if ( ! $screen ) {
+			return;
+		}
+
+		if ( ! in_array( $screen->id, $this->object_types, true ) && ! in_array( $screen->post_type, $this->object_types, true ) ) {
+			return;
+		}
+
+		$asset_path = META_VIEWER_PATH . 'assets/css/meta-viewer.css';
+		$version    = file_exists( $asset_path ) ? (string) filemtime( $asset_path ) : META_VIEWER_VERSION;
+
+		wp_enqueue_style(
+			'meta-viewer',
+			META_VIEWER_URL . 'assets/css/meta-viewer.css',
+			array(),
+			$version
+		);
 	}
 
 	/**
@@ -74,59 +104,29 @@ class View extends Metabox {
 	 * @return void
 	 */
 	public function render( $object ) {
-		?>
-		<style>
-			#meta_viewer table {
-				text-align: left;
-				width: 100%;
-				border: 1px solid #c3c4c7;
-				border-spacing: 0;
-			}
-			#meta_viewer table th,
-			#meta_viewer table td {
-				display: inline-block;
-				vertical-align: top;
-				padding: .3em .75em;
-			}
-			#meta_viewer table th {
-				width: calc(100% - 1.5em);
-			}
-			#meta_viewer table .key-column {
-				width: calc(25% - 1.5em);
-			}
-			#meta_viewer table .value-column {
-				width: calc(75% - 1.5em);
-			}
-			#meta_viewer code {
-				word-wrap: break-word;
-				word-break: break-all;
-				padding: 2px 4px;
-				border-radius: 3px;
-			}
-		</style>
-		<?php
-
-		if ( $object instanceof \WC_Subscription || $object instanceof \WC_Order ) {
-			$meta = $this->get_order_meta();
-		} else {
-			$meta = $this->get_post_metadata();
+		if ( ! current_user_can( 'manage_woocommerce' ) && ! current_user_can( 'manage_options' ) ) {
+			return;
 		}
 
-		$table = '<table class="striped">';
+		if ( $object instanceof \WC_Subscription || $object instanceof \WC_Order ) {
+			$meta = $this->get_order_meta( $object );
+		} else {
+			$meta = $this->get_post_metadata( $object );
+		}
+
+		echo '<table class="striped">';
 
 		foreach ( $meta as $section => $data ) {
-			$table .= '<tr><th colspan="2">' . esc_html( $section ) . '</th></tr>';
+			echo '<tr><th colspan="2">' . esc_html( $section ) . '</th></tr>';
 
 			ksort( $data );
 
 			foreach ( $data as $key => $value ) {
-				$table .= $this->render_row( $key, $value );
+				echo $this->render_row( $key, $value ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped in render_row().
 			}
 		}
 
-		$table .= '</table>';
-
-		echo $table;
+		echo '</table>';
 	}
 
 	/**
@@ -143,6 +143,11 @@ class View extends Metabox {
 	 * @return string        The HTML for the table row(s).
 	 */
 	public function render_row( $key, $value ) {
+		// Unserialize stringified arrays/objects coming from raw meta tables so they render readably.
+		if ( is_string( $value ) ) {
+			$value = maybe_unserialize( $value );
+		}
+
 		// If value is empty, we still want to know that info, so just render the row regardless of type.
 		// Also if it's not an array or object, we can just render it.
 		if ( ! $value || ( ! is_array( $value ) && ! is_object( $value ) ) ) {
@@ -195,35 +200,38 @@ class View extends Metabox {
 	 * 
 	 * @return array Structured array of post metadata organized by section.
 	 */
-	public function get_post_metadata() {
-		global $post;
+	public function get_post_metadata( $object = null ) {
+		if ( ! $object instanceof \WP_Post ) {
+			global $post;
+			$object = $post;
+		}
 
 		$meta = array(
 			'Record Data' => array(),
 			'Other Data'  => array(),
 		);
 
-		if ( ! $post ) {
+		if ( ! $object instanceof \WP_Post ) {
 			return $meta;
 		}
 
 		// Set record data, based on the post object (the row in the posts table).
 		$meta['Record Data'] = array(
-			'ID'                => $post->ID,
-			'post_author'       => $post->post_author,
-			'post_date'         => $post->post_date,
-			'post_date_gmt'     => $post->post_date_gmt,
-			'post_content'      => $post->post_content,
-			'post_title'        => $post->post_title,
-			'post_status'       => $post->post_status,
-			'post_type'         => $post->post_type,
-			'post_modified'     => $post->post_modified,
-			'post_modified_gmt' => $post->post_modified_gmt,
-			'post_parent'       => $post->post_parent,
+			'ID'                => $object->ID,
+			'post_author'       => $object->post_author,
+			'post_date'         => $object->post_date,
+			'post_date_gmt'     => $object->post_date_gmt,
+			'post_content'      => $object->post_content,
+			'post_title'        => $object->post_title,
+			'post_status'       => $object->post_status,
+			'post_type'         => $object->post_type,
+			'post_modified'     => $object->post_modified,
+			'post_modified_gmt' => $object->post_modified_gmt,
+			'post_parent'       => $object->post_parent,
 		);
 
 		// Set metadata, based on entries in the postmeta table.
-		$meta['Other Data'] = get_post_meta( $post->ID );
+		$meta['Other Data'] = get_post_meta( $object->ID );
 
 		return $meta;
 	}
@@ -237,14 +245,17 @@ class View extends Metabox {
 	 *
 	 * @since  1.0.0
 	 * @access public
-	 * 
+	 *
+	 * @param  \WC_Order|\WC_Subscription|null $theorder The order or subscription object. Falls back to `$theorder` global.
 	 * @return array Structured array of order/subscription metadata organized by section.
 	 */
-	public function get_order_meta() {
-		/**
-		 * @var \WC_Order $theorder
-		 */
-		global $theorder;
+	public function get_order_meta( $theorder = null ) {
+		if ( ! $theorder instanceof \WC_Order ) {
+			/**
+			 * @var \WC_Order $theorder
+			 */
+			global $theorder;
+		}
 
 		$meta = array(
 			'Record Data'      => array(),
@@ -254,7 +265,7 @@ class View extends Metabox {
 		);
 
 		// If order is not set for some reason, just return the empty meta.
-		if ( ! $theorder ) {
+		if ( ! $theorder instanceof \WC_Order ) {
 			return $meta;
 		}
 
@@ -365,13 +376,16 @@ class View extends Metabox {
 
 		$meta_table_name = OrderUtil::get_table_for_order_meta();
 
+		// Table name is sourced from a trusted WooCommerce utility; data is for admin display only.
+		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 		$results = $wpdb->get_results(
 			$wpdb->prepare(
-				"SELECT * FROM {$meta_table_name} WHERE order_id = %d",
+				"SELECT meta_key, meta_value FROM {$meta_table_name} WHERE order_id = %d",
 				$object->get_id()
 			),
 			ARRAY_A
 		);
+		// phpcs:enable
 
 		$meta_data = array();
 

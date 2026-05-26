@@ -1,6 +1,7 @@
 {
   "name": "extension/meta-viewer",
   "description": "WooCommerce plugin",
+  "type": "wordpress-plugin",
   "autoload": {
     "psr-4": {
       "MetaViewer\\": "includes/"

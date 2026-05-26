@@ -101,7 +101,7 @@ abstract class Metabox {
 		$this->context      = $context;
 		$this->priority     = $priority;
 
-		add_action( 'add_meta_boxes', array( $this, 'register_metabox' ), 10, 2 );
+		add_action( 'add_meta_boxes', array( $this, 'register_metabox' ), 10, 1 );
 	}
 
 	/**
