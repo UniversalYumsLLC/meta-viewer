@@ -130,34 +130,28 @@ class View extends Metabox {
 	}
 
 	/**
-	 * Build the HTML for a single row in the table, or multiple rows if the value is an array or object.
+	 * Build the HTML for a metadata key, with one row for each stored value.
 	 *
-	 * Handles both simple values and complex data structures. If the value is an array or object,
-	 * it will generate multiple rows, one for each item in the array/object.
+	 * An array is a list of the values stored under the same key, which is the format that
+	 * get_post_meta() returns. A string is one stored value. Each stored value renders as one
+	 * complete row, so the keys inside a serialized array or object stay visible.
 	 *
 	 * @since  1.0.0
 	 * @access public
 	 * 
 	 * @param  string $key   The metadata key name.
-	 * @param  mixed  $value The metadata value, which could be a simple scalar or complex structure.
+	 * @param  mixed  $value One stored value, or an array of the values stored under the key.
 	 * @return string        The HTML for the table row(s).
 	 */
 	public function render_row( $key, $value ) {
-		// Unserialize stringified arrays/objects coming from raw meta tables so they render readably.
-		if ( is_string( $value ) ) {
-			$value = $this->unserialize_value( $value );
-		}
-
-		// If value is empty, we still want to know that info, so just render the row regardless of type.
-		// Also if it's not an array or object, we can just render it.
-		if ( ! $value || ( ! is_array( $value ) && ! is_object( $value ) ) ) {
-			return $this->get_row_html( $key, $value );
-		}
+		// An empty array still gets a row, because the empty value is useful to know.
+		$stored_values = is_array( $value ) && $value ? $value : array( $value );
 
 		$row = '';
 
-		foreach ( $value as $sub_value ) {
-			$row .= $this->get_row_html( $key, $sub_value );
+		foreach ( $stored_values as $stored_value ) {
+			// Unserialize arrays and objects from the raw meta tables so they render readably.
+			$row .= $this->get_row_html( $key, $this->unserialize_value( $stored_value ) );
 		}
 
 		return $row;
@@ -172,10 +166,10 @@ class View extends Metabox {
 	 * @since  1.1.0
 	 * @access private
 	 *
-	 * @param  string $value The stored string.
-	 * @return mixed         The decoded value, or the original string if it is not valid serialized data.
+	 * @param  mixed $value The stored value.
+	 * @return mixed        The decoded value, or the original value if it is not valid serialized data.
 	 */
-	private function unserialize_value( string $value ) {
+	private function unserialize_value( $value ) {
 		if ( ! is_serialized( $value ) ) {
 			return $value;
 		}
@@ -321,10 +315,10 @@ class View extends Metabox {
 		$date_completed = $theorder->get_date_completed() ? $theorder->get_date_completed()->date( 'Y-m-d H:i:s' ) : '';
 
 		if ( ! $date_paid && isset( $object_meta['_paid_date'] ) ) {
-			$date_paid = $object_meta['_paid_date'] . ' (legacy)';
+			$date_paid = end( $object_meta['_paid_date'] ) . ' (legacy)';
 		}
 		if ( ! $date_completed && isset( $object_meta['_completed_date'] ) ) {
-			$date_completed = $object_meta['_completed_date'] . ' (legacy)';
+			$date_completed = end( $object_meta['_completed_date'] ) . ' (legacy)';
 		}
 
 		// Operational data based on the HPOS table structures.
@@ -392,7 +386,7 @@ class View extends Metabox {
 	 * @access public
 	 * 
 	 * @param  \WC_Order|\WC_Subscription $object The order or subscription object.
-	 * @return array                              Associative array of all metadata for the object.
+	 * @return array                              Lists of stored values, keyed by meta key.
 	 */
 	public function get_all_hpos_meta( $object ) {
 		/** @var \wpdb $wpdb */ // phpcs:ignore
@@ -404,7 +398,7 @@ class View extends Metabox {
 		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 		$results = $wpdb->get_results(
 			$wpdb->prepare(
-				"SELECT meta_key, meta_value FROM {$meta_table_name} WHERE order_id = %d",
+				"SELECT meta_key, meta_value FROM {$meta_table_name} WHERE order_id = %d ORDER BY id",
 				$object->get_id()
 			),
 			ARRAY_A
@@ -414,7 +408,7 @@ class View extends Metabox {
 		$meta_data = array();
 
 		foreach ( $results as $result ) {
-			$meta_data[ $result['meta_key'] ] = $result['meta_value'];
+			$meta_data[ $result['meta_key'] ][] = $result['meta_value'];
 		}
 
 		return $meta_data;

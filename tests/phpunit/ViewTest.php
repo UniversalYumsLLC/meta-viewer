@@ -78,6 +78,78 @@ class ViewTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( "'second'", $html );
 	}
 
+	public function test_hpos_order_shows_every_value_of_a_repeated_key(): void {
+		$this->become_admin();
+		$this->set_order_storage( 'yes' );
+		$order = $this->create_order();
+		$order->add_meta_data( 'mv_repeat', 'first' );
+		$order->add_meta_data( 'mv_repeat', array( 'carrier' => 'UPS' ) );
+		$order->save();
+
+		$html = $this->render( $order );
+
+		$this->assertSame( 2, substr_count( $html, '>mv_repeat<' ) );
+		$this->assertStringContainsString( "'first'", $html );
+		$this->assertStringContainsString( "'carrier' => 'UPS'", $html );
+	}
+
+	public function test_hpos_order_shows_legacy_dates(): void {
+		$this->become_admin();
+		$this->set_order_storage( 'yes' );
+		$order = $this->create_order();
+		$GLOBALS['wpdb']->insert(
+			OrderUtil::get_table_for_order_meta(),
+			array(
+				'order_id'   => $order->get_id(),
+				'meta_key'   => '_paid_date',
+				'meta_value' => '2015-01-02 03:04:05',
+			)
+		);
+
+		$this->assertStringContainsString( "'2015-01-02 03:04:05 (legacy)'", $this->render( $order ) );
+	}
+
+	public function test_post_shows_the_nested_keys_of_serialized_meta(): void {
+		$this->become_admin();
+		$post_id = self::factory()->post->create();
+		add_post_meta( $post_id, 'mv_nested', array( 'carrier' => 'UPS' ) );
+
+		$html = $this->render( get_post( $post_id ) );
+
+		$this->assertSame( 1, substr_count( $html, '>mv_nested<' ) );
+		$this->assertStringContainsString( "'carrier' => 'UPS'", $html );
+	}
+
+	/**
+	 * @dataProvider provide_structured_values
+	 */
+	public function test_structured_value_is_one_row_with_its_keys( $value, array $expected ): void {
+		$html = $this->render_row( serialize( $value ) );
+
+		$this->assertSame( 1, substr_count( $html, '<tr>' ) );
+		foreach ( $expected as $text ) {
+			$this->assertStringContainsString( $text, $html );
+		}
+	}
+
+	public function provide_structured_values(): array {
+		$nested = array(
+			'carrier' => 'UPS',
+			'size'    => array( 'width' => 3 ),
+		);
+
+		return array(
+			'associative array' => array( $nested, array( "'carrier' => 'UPS'", "'width' => 3" ) ),
+			'object'            => array( (object) $nested, array( "'carrier' => 'UPS'", "'width' => 3" ) ),
+			'list'              => array( array( 'a', 'b' ), array( "0 => 'a'", "1 => 'b'" ) ),
+		);
+	}
+
+	public function test_empty_value_still_gets_a_row(): void {
+		$this->assertSame( 1, substr_count( $this->render_row( array() ), '<tr>' ) );
+		$this->assertSame( 1, substr_count( $this->render_row( '' ), '<tr>' ) );
+	}
+
 	public function test_renders_nothing_without_permission(): void {
 		$post = self::factory()->post->create_and_get();
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'editor' ) ) );
