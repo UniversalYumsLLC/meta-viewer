@@ -1,0 +1,12 @@
+# Development files that bin/archive.sh leaves out of the plugin zip.
+/.gitattributes  export-ignore
+/.github         export-ignore
+/.gitignore      export-ignore
+/README.md       export-ignore
+/bin             export-ignore
+/composer.json   export-ignore
+/composer.lock   export-ignore
+/phpcs.xml       export-ignore
+/phpunit.xml     export-ignore
+/screenshot.webp export-ignore
+/tests           export-ignore

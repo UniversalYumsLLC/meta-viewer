@@ -1,0 +1,21 @@
+name: Release zip
+
+# Builds the plugin zip and attaches it when a GitHub release is published.
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  zip:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.event.release.tag_name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - run: bash bin/archive.sh "${TAG#v}"
+      - run: gh release upload "$TAG" dist/meta-viewer.zip

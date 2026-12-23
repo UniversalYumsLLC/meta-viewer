@@ -145,7 +145,7 @@ class View extends Metabox {
 	public function render_row( $key, $value ) {
 		// Unserialize stringified arrays/objects coming from raw meta tables so they render readably.
 		if ( is_string( $value ) ) {
-			$value = maybe_unserialize( $value );
+			$value = $this->unserialize_value( $value );
 		}
 
 		// If value is empty, we still want to know that info, so just render the row regardless of type.
@@ -161,6 +161,30 @@ class View extends Metabox {
 		}
 
 		return $row;
+	}
+
+	/**
+	 * Unserialize a stored string without running code from the classes inside it.
+	 *
+	 * Only stdClass objects are created. Any other object decodes to __PHP_Incomplete_Class,
+	 * which still shows its class name and properties.
+	 *
+	 * @since  1.1.0
+	 * @access private
+	 *
+	 * @param  string $value The stored string.
+	 * @return mixed         The decoded value, or the original string if it is not valid serialized data.
+	 */
+	private function unserialize_value( string $value ) {
+		if ( ! is_serialized( $value ) ) {
+			return $value;
+		}
+
+		$value = trim( $value );
+		// phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_unserialize, WordPress.PHP.NoSilencedErrors.Discouraged, Generic.PHP.NoSilencedErrors.Forbidden -- Decodes stored meta for display, with classes restricted.
+		$decoded = @unserialize( $value, array( 'allowed_classes' => array( 'stdClass' ) ) );
+
+		return false === $decoded && 'b:0;' !== $value ? $value : $decoded;
 	}
 
 	/**
