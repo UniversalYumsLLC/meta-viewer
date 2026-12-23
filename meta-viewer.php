@@ -3,15 +3,15 @@
  * Plugin Name:       Meta Viewer
  * Plugin URI:        https://www.universalyums.com
  * Description:       Displays meta used for WooCommerce orders and subscriptions.
- * Version:           1.0.0
+ * Version:           1.1.0
  * Author:            Universal Yums
  * Author URI:        https://www.universalyums.com
  * Text Domain:       meta-viewer
- * Domain Path:       /languages
- * Requires at least: 6.0
- * Requires PHP:      8.0
- * WC requires at least: 7.1
- * WC tested up to:   9.5
+ * Requires at least: 7.0
+ * Tested up to:      7.2
+ * Requires PHP:      8.3
+ * WC requires at least: 11.2
+ * WC tested up to:   11.4
  * License:           GNU General Public License v3.0
  * License URI:       http://www.gnu.org/licenses/gpl-3.0.html
  *
@@ -19,7 +19,7 @@
  * @author     Universal Yums
  * @copyright  Universal Yums
  * @license    GPL-3.0+
- * @version    1.0.0
+ * @version    1.1.0
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -27,7 +27,7 @@ defined( 'ABSPATH' ) || exit;
 define( 'META_VIEWER_FILE', __FILE__ );
 define( 'META_VIEWER_PATH', plugin_dir_path( __FILE__ ) );
 define( 'META_VIEWER_URL', plugin_dir_url( __FILE__ ) );
-define( 'META_VIEWER_VERSION', '1.0.0' );
+define( 'META_VIEWER_VERSION', '1.1.0' );
 
 require_once META_VIEWER_PATH . 'includes/Metabox.php';
 require_once META_VIEWER_PATH . 'includes/View.php';
@@ -86,14 +86,13 @@ class MetaViewer {
 	 * Initialize hooks and dependencies.
 	 *
 	 * Sets up all actions and filters required for the plugin to function.
-	 * Loads text domain and initializes the main View class.
+	 * Initializes the main View class.
 	 *
 	 * @since  1.0.0
 	 * @access private
 	 * @return void
 	 */
 	private function init_hooks(): void {
-		load_plugin_textdomain( 'meta-viewer', false, plugin_basename( __DIR__ ) . '/languages' );
 		new View();
 	}
 }

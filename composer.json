@@ -2,21 +2,28 @@
   "name": "extension/meta-viewer",
   "description": "WooCommerce plugin",
   "type": "wordpress-plugin",
+  "license": "GPL-3.0-or-later",
   "autoload": {
     "psr-4": {
       "MetaViewer\\": "includes/"
     }
   },
   "require-dev": {
-    "automattic/jetpack-autoloader": "^5.0",
-    "automattic/vipwpcs": "^3.0",
+    "automattic/vipwpcs": "^3.1",
     "dealerdirect/phpcodesniffer-composer-installer": "^1.0",
-    "yoast/phpunit-polyfills": "^4.0"
+    "phpunit/phpunit": "^9.6",
+    "yoast/phpunit-polyfills": "^2.0"
   },
   "config": {
     "allow-plugins": {
-      "automattic/jetpack-autoloader": true,
       "dealerdirect/phpcodesniffer-composer-installer": true
+    },
+    "platform": {
+      "php": "8.3.0"
     }
+  },
+  "scripts": {
+    "lint": "phpcs",
+    "test": "phpunit"
   }
 }

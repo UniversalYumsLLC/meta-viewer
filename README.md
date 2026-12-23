@@ -37,6 +37,21 @@ Meta Viewer is a helpful WordPress plugin that displays metadata for various Woo
 3. Navigate to any supported edit screen (post, page, order, product, etc.)
 4. Scroll down to see the "Meta Viewer" box displaying all metadata
 
+## 🧪 Development
+
+Create an empty MySQL database named `meta_viewer_test`. Each test run deletes everything in it. Set `WP_TESTS_DB_USER`, `WP_TESTS_DB_PASSWORD` or `WP_TESTS_DB_HOST` if yours differ from `root`, no password and `localhost`.
+
+```
+composer install
+bash tests/bin/install.sh
+composer test
+composer lint
+```
+
+To test other versions, pass them to the install script: `bash tests/bin/install.sh 7.0 11.2.0`.
+
+To release, update the version in `meta-viewer.php` and publish a GitHub release with the same version as its tag. The release workflow attaches `meta-viewer.zip`.
+
 ## 🤝 Contributing
 
 Contributions are welcome! Feel free to submit pull requests or open issues to improve the plugin.
